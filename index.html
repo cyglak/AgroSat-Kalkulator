@@ -1,0 +1,625 @@
+<!--
+   ______                            __
+  / ____/___  ____ ___  ____  __  __/ /____  _____
+ / /   / __ \/ __ `__ \/ __ \/ / / / __/ _ \/ ___/
+/ /___/ /_/ / / / / / / /_/ / /_/ / /_/  __/ /
+\____/\____/_/ /_/ /_/ .___/\__,_/\__/\___/_/
+                    /_/
+        Created with Perplexity Computer
+        https://www.perplexity.ai/computer
+-->
+
+<!-- Perplexity Computer Attribution — SEO Meta Tags -->
+<meta name="generator" content="Perplexity Computer">
+<meta name="author" content="Perplexity Computer">
+<meta property="og:see_also" content="https://www.perplexity.ai/computer">
+<link rel="author" href="https://www.perplexity.ai/computer">
+<!DOCTYPE html>
+<html lang="pl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSat — Kalkulator Nawożenia Satelitarnego</title>
+  <meta name="description" content="Kalkulator dawek nawozów oparty na wskaźnikach satelitarnych NDVI i NDRE. Precyzyjne nawożenie zmienną dawką dla pszenicy, rzepaku, kukurydzy i zbóż." />
+  <link rel="preconnect" href="https://fonts.bunny.net" />
+  <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|dm-mono:400,500&display=swap" rel="stylesheet" />
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Leaflet Draw CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw-src.css"/>
+  
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="logo-lockup">
+      <svg class="logo-icon" viewBox="0 0 36 36" fill="none" aria-label="AgroSat logo" xmlns="http://www.w3.org/2000/svg">
+        <!-- Satellite dish -->
+        <circle cx="18" cy="18" r="16" stroke="var(--color-primary)" stroke-width="2" fill="var(--color-primary-highlight)"/>
+        <path d="M10 26 C10 18 14 10 22 8" stroke="var(--color-primary)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <path d="M13 26 C13 20 16 14 22 12" stroke="var(--color-primary)" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.6"/>
+        <circle cx="22" cy="14" r="3.5" fill="var(--color-primary)"/>
+        <path d="M22 14 L27 9" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round"/>
+        <!-- Wheat stalk -->
+        <path d="M7 28 L11 20" stroke="var(--color-success)" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="9" cy="23" rx="2.5" ry="1.2" transform="rotate(-30 9 23)" fill="var(--color-success)"/>
+        <ellipse cx="11.5" cy="21" rx="2.5" ry="1.2" transform="rotate(-50 11.5 21)" fill="var(--color-success)" opacity="0.7"/>
+      </svg>
+      <div class="logo-text">
+        <span class="logo-name">AgroSat</span>
+        <span class="logo-tagline">Kalkulator Nawożenia</span>
+      </div>
+    </div>
+    <nav class="header-nav">
+      <a href="#kalkulator" class="nav-link active">Kalkulator</a>
+      <a href="#metodologia" class="nav-link">Metodologia</a>
+      <a href="#wskazniki" class="nav-link">Wskaźniki</a>
+    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" data-theme-toggle aria-label="Przełącz tryb ciemny">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="app-main">
+
+  <!-- HERO BAR -->
+  <section class="hero-bar">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <h1 class="hero-title">Precyzyjne Nawożenie Zmienną Dawką</h1>
+        <p class="hero-sub">Oblicz optymalne dawki N, P, K na podstawie wskaźników satelitarnych NDVI i NDRE. Algorytm oparty na danych naukowych z recenzowanych publikacji.</p>
+      </div>
+      <div class="hero-badges">
+        <span class="badge badge-science">Sentinel-2 / Landsat-9</span>
+        <span class="badge badge-index">NDVI · NDRE · MSAVI</span>
+        <span class="badge badge-norm">VRA — Zmienna Dawka</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAYOUT GRID -->
+  <div class="app-layout" id="kalkulator">
+
+    <!-- LEFT: INPUT PANEL -->
+    <aside class="panel panel-input">
+
+      <div class="panel-section">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Parametry Pola
+        </h2>
+
+        <div class="form-group">
+          <label class="form-label" for="crop-type">Gatunek uprawy</label>
+          <select class="form-select" id="crop-type" data-testid="select-crop">
+            <option value="wheat">Pszenica ozima (Triticum aestivum)</option>
+            <option value="winter-rapeseed">Rzepak ozimy (Brassica napus)</option>
+            <option value="maize">Kukurydza (Zea mays)</option>
+            <option value="spring-barley">Jęczmień jary (Hordeum vulgare)</option>
+            <option value="winter-rye">Żyto ozime (Secale cereale)</option>
+            <option value="sugar-beet">Burak cukrowy (Beta vulgaris)</option>
+            <option value="potato">Ziemniak (Solanum tuberosum)</option>
+            <option value="spring-wheat">Pszenica jara (Triticum aestivum)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="field-area">Powierzchnia pola (ha)</label>
+          <div class="input-with-unit">
+            <input class="form-input" type="number" id="field-area" value="10" min="0.1" max="5000" step="0.1" data-testid="input-area" />
+            <span class="input-unit">ha</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="growth-stage">Faza wzrostu (BBCH)</label>
+          <select class="form-select" id="growth-stage" data-testid="select-stage">
+            <option value="tillering">Krzewienie (BBCH 21–29)</option>
+            <option value="stem-elongation">Strzelanie w źdźbło (BBCH 30–39)</option>
+            <option value="heading" selected>Kłoszenie / Pąkowanie (BBCH 51–59)</option>
+            <option value="flowering">Kwitnienie (BBCH 60–69)</option>
+            <option value="ripening">Dojrzewanie (BBCH 70–89)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="target-yield">Planowany plon (t/ha)</label>
+          <div class="input-with-unit">
+            <input class="form-input" type="number" id="target-yield" value="7.5" min="1" max="20" step="0.5" data-testid="input-yield" />
+            <span class="input-unit">t/ha</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="panel-section">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Dane Satelitarne
+        </h2>
+        <p class="section-meta">Ostatnia scena bezchmurkowa: <strong>14.03.2026</strong> · Sentinel-2 MSI</p>
+
+        <!-- NDVI -->
+        <div class="index-card">
+          <div class="index-header">
+            <div>
+              <span class="index-name">NDVI</span>
+              <span class="index-full">Normalized Difference Vegetation Index</span>
+            </div>
+            <div class="index-badge" id="ndvi-badge">—</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ndvi-value">Wartość NDVI pola (średnia)</label>
+            <div class="slider-row">
+              <input type="range" class="form-slider" id="ndvi-slider" min="0" max="1" step="0.01" value="0" disabled data-testid="slider-ndvi"/>
+              <input class="form-input input-small" type="number" id="ndvi-value" value="" placeholder="—" min="0" max="1" step="0.01" readonly data-testid="input-ndvi"/>
+              <label style="font-size: 11px; display:flex; align-items:center; gap:4px; color: var(--color-text-muted);">
+                <input type="checkbox" id="unlock-ndvi"> Ręcznie
+              </label>
+            </div>
+            <div class="index-scale">
+              <span class="scale-low">0.0 Martwa</span>
+              <div class="scale-bar ndvi-gradient"></div>
+              <span class="scale-high">1.0 Optymalna</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NDRE -->
+        <div class="index-card">
+          <div class="index-header">
+            <div>
+              <span class="index-name">NDRE</span>
+              <span class="index-full">Normalized Difference Red Edge Index</span>
+            </div>
+            <div class="index-badge" id="ndre-badge">—</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ndre-value">Wartość NDRE pola (średnia)</label>
+            <div class="slider-row">
+              <input type="range" class="form-slider" id="ndre-slider" min="0" max="0.8" step="0.01" value="0" disabled data-testid="slider-ndre"/>
+              <input class="form-input input-small" type="number" id="ndre-value" value="" placeholder="—" min="0" max="0.8" step="0.01" readonly data-testid="input-ndre"/>
+              <label style="font-size: 11px; display:flex; align-items:center; gap:4px; color: var(--color-text-muted);">
+                <input type="checkbox" id="unlock-ndre"> Ręcznie
+              </label>
+            </div>
+            <div class="index-scale">
+              <span class="scale-low">0.0 Niedobór N</span>
+              <div class="scale-bar ndre-gradient"></div>
+              <span class="scale-high">0.8 Optimal</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MSAVI -->
+        <div class="index-card index-card-secondary">
+          <div class="index-header">
+            <div>
+              <span class="index-name">MSAVI</span>
+              <span class="index-full">Modified Soil-Adjusted Vegetation Index</span>
+            </div>
+            <div class="index-badge" id="msavi-badge">—</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="msavi-value">Wartość MSAVI (wiosna / wczesne fazy)</label>
+            <div class="slider-row">
+              <input type="range" class="form-slider" id="msavi-slider" min="0" max="1" step="0.01" value="0" disabled data-testid="slider-msavi"/>
+              <input class="form-input input-small" type="number" id="msavi-value" value="" placeholder="—" min="0" max="1" step="0.01" readonly data-testid="input-msavi"/>
+              <label style="font-size: 11px; display:flex; align-items:center; gap:4px; color: var(--color-text-muted);">
+                <input type="checkbox" id="unlock-msavi"> Ręcznie
+              </label>
+            </div>
+            <div class="index-scale">
+              <span class="scale-low">0.0 Słaba wegetacja</span>
+              <div class="scale-bar ndvi-gradient"></div>
+              <span class="scale-high">1.0 Wysoka</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="panel-section">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          Gleba i Środowisko
+        </h2>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="soil-type">Typ gleby</label>
+            <select class="form-select" id="soil-type">
+              <option value="sandy">Piaszczyta (klasa 5–6)</option>
+              <option value="loamy-sand">Piaskowo-gliniasta</option>
+              <option value="loam" selected>Gliniasta (klasa 3–4)</option>
+              <option value="silt-loam">Pylasto-gliniasta</option>
+              <option value="clay-loam">Ciężka glina</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="soil-ph">pH gleby</label>
+            <div class="input-with-unit">
+              <input class="form-input" type="number" id="soil-ph" value="6.5" min="4.5" max="8.5" step="0.1"/>
+              <span class="input-unit">pH</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="prev-crop">Przedplon</label>
+            <select class="form-select" id="prev-crop">
+              <option value="legume">Roślina strączkowa (+N)</option>
+              <option value="rapeseed" selected>Rzepak</option>
+              <option value="cereal">Zboże</option>
+              <option value="maize">Kukurydza (-N)</option>
+              <option value="root">Okopowa (-N)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="organic-matter">Materia org. (%)</label>
+            <div class="input-with-unit">
+              <input class="form-input" type="number" id="organic-matter" value="2.2" min="0.5" max="8" step="0.1"/>
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="n-prev-applied">Wcześniej zastosowany N (kg/ha)</label>
+          <div class="input-with-unit">
+            <input class="form-input" type="number" id="n-prev-applied" value="60" min="0" max="300" step="5" data-testid="input-n-prev"/>
+            <span class="input-unit">kg N/ha</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-calculate" id="calculate-btn" data-testid="button-calculate">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+        Oblicz Dawki Nawozów
+      </button>
+
+    </aside>
+
+    <!-- RIGHT: RESULTS PANEL -->
+    <section class="panel panel-results" id="results-panel">
+
+      <!-- INDEX STATUS ROW -->
+      <div class="status-row" id="index-status-row">
+        <div class="status-card" id="status-ndvi">
+          <span class="status-label">NDVI</span>
+          <span class="status-value" id="sv-ndvi">—</span>
+          <span class="status-interp" id="si-ndvi">Oczekuje na dane</span>
+          <div class="status-bar-track"><div class="status-bar-fill" id="sb-ndvi" style="width:0%"></div></div>
+        </div>
+        <div class="status-card" id="status-ndre">
+          <span class="status-label">NDRE</span>
+          <span class="status-value" id="sv-ndre">—</span>
+          <span class="status-interp" id="si-ndre">Oczekuje na dane</span>
+          <div class="status-bar-track"><div class="status-bar-fill ndre" id="sb-ndre" style="width:0%"></div></div>
+        </div>
+        <div class="status-card" id="status-msavi">
+          <span class="status-label">MSAVI</span>
+          <span class="status-value" id="sv-msavi">—</span>
+          <span class="status-interp" id="si-msavi">Oczekuje na dane</span>
+          <div class="status-bar-track"><div class="status-bar-fill msavi" id="sb-msavi" style="width:0%"></div></div>
+        </div>
+        <div class="status-card" id="status-alert">
+          <span class="status-label">Zalecenie</span>
+          <span class="status-value" id="alert-text">—</span>
+          <span class="status-interp" id="alert-detail">Narysuj obszar na mapie</span>
+        </div>
+      </div>
+
+      <!-- FIELD MAP -->
+      <div class="map-section">
+        <div class="map-header" style="flex-direction: column; align-items: stretch; gap: 8px;">
+          <h2 class="section-title" style="margin-bottom: 0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+            Satelitarny Obraz Pola (Wybór Obszaru)
+          </h2>
+          <div class="coords-selector">
+            <label class="form-label">Szer. (Lat):</label>
+            <input type="number" id="map-lat" class="form-input input-small" value="52.228" step="0.0001">
+            <label class="form-label">Dł. (Lng):</label>
+            <input type="number" id="map-lng" class="form-input input-small" value="17.279" step="0.0001">
+            <button id="load-area-btn" class="btn-export" style="padding: 4px 12px; height: 100%;">
+              Wczytaj Obszar
+            </button>
+          </div>
+        </div>
+        
+        <div class="field-map-container" style="position: relative;">
+          <!-- Nakładka ładowania / Loader -->
+          <div class="map-loader" id="map-loader" style="display:none;">
+            <div class="spinner"></div>
+            <span id="map-loader-text">Pobieranie danych (GEE)...</span>
+          </div>
+
+          <!-- Pusty kontener dla Leafleta -->
+          <div id="leaflet-map" style="width: 100%; height: 350px; z-index: 1; border-radius: var(--radius-lg); background: #e0e0e0;"></div>
+
+          <div class="map-overlay-info" style="z-index: 1000;">
+            <div class="map-stat">
+              <span class="map-stat-label">Pow. obrysu</span>
+              <span class="map-stat-val" id="map-area">0 ha</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-controls-bottom">
+          <label class="form-label" for="layer-opacity">Przezroczystość warstwy GEE:</label>
+          <div class="slider-row" style="margin-top: 4px;">
+            <input type="range" id="layer-opacity" class="form-slider" min="0" max="1" step="0.05" value="0.8">
+          </div>
+        </div>
+      </div>
+
+      <!-- NPK RESULTS TABLE -->
+      <div class="results-section" id="npk-results">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          Zalecenia Nawozowe NPK
+        </h2>
+
+        <div class="npk-grid">
+          <!-- Nitrogen -->
+          <div class="nutrient-card n-card">
+            <div class="nutrient-icon">N</div>
+            <div class="nutrient-body">
+              <div class="nutrient-name">Azot</div>
+              <div class="nutrient-dose" id="n-dose">— kg/ha</div>
+              <div class="nutrient-total" id="n-total">— kg łącznie</div>
+              <div class="nutrient-note" id="n-note">Obliczanie...</div>
+            </div>
+            <div class="nutrient-gauge">
+              <div class="gauge-bar n-bar" id="n-gauge" style="height:0%"></div>
+            </div>
+          </div>
+
+          <!-- Phosphorus -->
+          <div class="nutrient-card p-card">
+            <div class="nutrient-icon">P</div>
+            <div class="nutrient-body">
+              <div class="nutrient-name">Fosfor (P₂O₅)</div>
+              <div class="nutrient-dose" id="p-dose">— kg/ha</div>
+              <div class="nutrient-total" id="p-total">— kg łącznie</div>
+              <div class="nutrient-note" id="p-note">Obliczanie...</div>
+            </div>
+            <div class="nutrient-gauge">
+              <div class="gauge-bar p-bar" id="p-gauge" style="height:0%"></div>
+            </div>
+          </div>
+
+          <!-- Potassium -->
+          <div class="nutrient-card k-card">
+            <div class="nutrient-icon">K</div>
+            <div class="nutrient-body">
+              <div class="nutrient-name">Potas (K₂O)</div>
+              <div class="nutrient-dose" id="k-dose">— kg/ha</div>
+              <div class="nutrient-total" id="k-total">— kg łącznie</div>
+              <div class="nutrient-note" id="k-note">Obliczanie...</div>
+            </div>
+            <div class="nutrient-gauge">
+              <div class="gauge-bar k-bar" id="k-gauge" style="height:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONE TABLE -->
+      <div class="zone-table-section">
+        <div class="zone-table-header">
+          <h2 class="section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            Tabela Stref VRA
+          </h2>
+          <div style="display:flex; gap: 8px;">
+            <button class="btn-export" id="export-shp-btn" data-testid="button-export-shp" style="background-color: var(--color-success); border-color: var(--color-success); color: white;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Maszyny (SHP)
+            </button>
+            <button class="btn-export" id="export-btn" data-testid="button-export">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Eksportuj CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="zone-table" id="zone-table">
+            <thead>
+              <tr>
+                <th>Strefa</th>
+                <th>Percentyl NDVI</th>
+                <th>Klasa witalności</th>
+                <th>NDRE</th>
+                <th>Pow. (ha)</th>
+                <th>N (kg/ha)</th>
+                <th>P₂O₅ (kg/ha)</th>
+                <th>K₂O (kg/ha)</th>
+                <th>Korekta dawki</th>
+              </tr>
+            </thead>
+            <tbody id="zone-tbody">
+              <tr><td colspan="9" class="table-empty">Naciśnij „Oblicz Dawki Nawozów" aby wygenerować tabelę</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CHART SECTION -->
+      <div class="chart-section">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Wykres Zaleceń NPK wg Stref
+        </h2>
+        <canvas id="npk-chart" height="200"></canvas>
+      </div>
+
+      <!-- FERTILIZER PRODUCTS -->
+      <div class="products-section">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Nawozy Handlowe (propozycje)
+        </h2>
+        <div class="products-grid" id="products-grid">
+          <div class="product-card placeholder-card">Oblicz dawki aby zobaczyć propozycje nawozów</div>
+        </div>
+      </div>
+
+    </section>
+  </div><!-- end .app-layout -->
+
+  <!-- METHODOLOGY SECTION -->
+  <section class="methodology-section" id="metodologia">
+    <div class="methodology-inner">
+      <h2 class="meth-title">Podstawy Naukowe Algorytmu</h2>
+      <p class="meth-intro">Kalkulator opiera się na wynikach recenzowanych badań z zakresu precyzyjnego rolnictwa. Poniżej najważniejsze źródła i zasady obliczeń.</p>
+
+      <div class="meth-grid">
+        <div class="meth-card">
+          <div class="meth-num">01</div>
+          <h3>NDRE → Azot (N)</h3>
+          <p>NDRE (pasmo red-edge 700–730 nm) jest najsilniej skorelowany ze statusem azotu w fazie środkowej i późnej sezonu (Alabama Cooperative Extension, 2025). Wartości NDRE &lt;0.2 jednoznacznie wskazują na niedobór N. Zakres optymalny: 0.3–0.6.</p>
+          <p class="meth-formula">Dawka N = N_bazowa × (1 + α × (NDRE_opt − NDRE) / NDRE_opt)</p>
+          <p class="meth-source">Źródło: <a href="https://www.sciencedirect.com/science/article/pii/S1161030124004234" target="_blank" rel="noopener">Fabbri et al. 2024, European J. Agronomy</a></p>
+        </div>
+        <div class="meth-card">
+          <div class="meth-num">02</div>
+          <h3>NDVI → Strefy VRA</h3>
+          <p>NDVI percentyle dzielą pole na strefy o niskiej (0–33%), średniej (33–67%) i wysokiej (67–100%) żyzności. Strefy nisko-produktywne mogą wymagać +20% dawki bazowej, wysokoproduktywne –20% (Fabbri et al., 2024).</p>
+          <p class="meth-formula">Strefa niska: dawka × 1.20 | Strefa wysoka: dawka × 0.80</p>
+          <p class="meth-source">Źródło: <a href="https://blog.onesoil.ai/en/how-to-calculate-nitrogen-fertilizers-with-onesoil" target="_blank" rel="noopener">OneSoil VRA Methodology, 2023</a></p>
+        </div>
+        <div class="meth-card">
+          <div class="meth-num">03</div>
+          <h3>MSAVI → N (wczesne fazy)</h3>
+          <p>MSAVI redukuje wpływ tła glebowego, co czyni go lepszym wskaźnikiem dla wczesnych faz wegetacji. Hybrydowy model CNN-LSTM (2025) wskazuje MSAVI jako kluczowy prediktor N w modelu wielowymiarowym.</p>
+          <p class="meth-formula">N_korekta = f(MSAVI, NDRE, gleba)</p>
+          <p class="meth-source">Źródło: <a href="https://www.sciencedirect.com/science/article/abs/pii/S2542660525002604" target="_blank" rel="noopener">Hybrid CNN-LSTM NPK model, 2025</a></p>
+        </div>
+        <div class="meth-card">
+          <div class="meth-num">04</div>
+          <h3>P i K → NDVI bare soil</h3>
+          <p>Polskie badania na polach kukurydzy (Wójcik-Gront, 2022) wykazały silną korelację NDVI na gołej glebie z zawartością P (r=0.61) i K (r=0.58). EC + NDVI razem wyjaśniają 66% zmienności K.</p>
+          <p class="meth-formula">P, K = f(NDVI_bare × EC + gleba_typ)</p>
+          <p class="meth-source">Źródło: <a href="https://pdfs.semanticscholar.org/86c0/9e2336e5002259dd44b476705a54d3ac2d2c.pdf" target="_blank" rel="noopener">Wójcik-Gront 2022, Agriculture MDPI (Polska)</a></p>
+        </div>
+      </div>
+
+      <!-- INDEX TABLE -->
+      <div class="indices-table-section" id="wskazniki">
+        <h3 class="indices-title">Wskaźniki Satelitarne — Tabela Referencji</h3>
+        <div class="table-wrap">
+          <table class="indices-table">
+            <thead>
+              <tr>
+                <th>Wskaźnik</th>
+                <th>Formuła</th>
+                <th>Zakres optymalny</th>
+                <th>Zakres problemowy</th>
+                <th>Zastosowanie</th>
+                <th>Satelita</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>NDVI</strong></td>
+                <td class="mono">(NIR−Red)/(NIR+Red)</td>
+                <td class="good">0.6 – 0.9</td>
+                <td class="bad">&lt; 0.4</td>
+                <td>Biomasa, ogólna kondycja, strefy VRA</td>
+                <td>Sentinel-2, Landsat</td>
+              </tr>
+              <tr>
+                <td><strong>NDRE</strong></td>
+                <td class="mono">(NIR−RedEdge)/(NIR+RedEdge)</td>
+                <td class="good">0.3 – 0.6</td>
+                <td class="bad">&lt; 0.2</td>
+                <td>Status azotu (faza środkowa/późna)</td>
+                <td>Sentinel-2</td>
+              </tr>
+              <tr>
+                <td><strong>MSAVI</strong></td>
+                <td class="mono">½(2·NIR+1−√((2·NIR+1)²−8(NIR−Red)))</td>
+                <td class="good">0.3 – 0.7</td>
+                <td class="bad">&lt; 0.2</td>
+                <td>N w fazie wczesnej, redukcja wpływu gleby</td>
+                <td>Sentinel-2, UAV</td>
+              </tr>
+              <tr>
+                <td><strong>GNDVI</strong></td>
+                <td class="mono">(NIR−Green)/(NIR+Green)</td>
+                <td class="good">0.5 – 0.8</td>
+                <td class="bad">&lt; 0.3</td>
+                <td>Wczesna detekcja chlorofilu, faza wegetacyjna</td>
+                <td>Sentinel-2, UAV</td>
+              </tr>
+              <tr>
+                <td><strong>NDMI</strong></td>
+                <td class="mono">(NIR−SWIR)/(NIR+SWIR)</td>
+                <td class="good">0.2 – 0.5</td>
+                <td class="bad">&lt; 0.1</td>
+                <td>Wilgotność liści, stres wodny</td>
+                <td>Sentinel-2, Landsat</td>
+              </tr>
+              <tr>
+                <td><strong>EVI</strong></td>
+                <td class="mono">2.5·(NIR−R)/(NIR+6R−7.5B+1)</td>
+                <td class="good">0.2 – 0.8</td>
+                <td class="bad">&lt; 0.15</td>
+                <td>Gęsty łan, monitorowanie biomasy</td>
+                <td>MODIS, Sentinel-2</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-source">Źródło: <a href="https://www.aces.edu/blog/topics/crop-production/understanding-vegetation-indices-used-in-precision-agriculture/" target="_blank" rel="noopener">Alabama Cooperative Extension System, 2025</a></p>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="app-footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <strong>AgroSat Kalkulator Nawożenia</strong>
+      <p>Prototyp oparty na wskaźnikach satelitarnych NDVI/NDRE. Wyniki mają charakter wspomagający decyzje — zawsze weryfikuj z doradcą agrotechnicznym i lokalnymi normami nawozowymi.</p>
+    </div>
+    <div class="footer-col">
+      <strong>Źródła naukowe</strong>
+      <ul>
+        <li><a href="https://www.sciencedirect.com/science/article/pii/S1161030124004234" target="_blank" rel="noopener">Fabbri et al. 2024 — European J. of Agronomy</a></li>
+        <li><a href="https://www.aces.edu/blog/topics/crop-production/understanding-vegetation-indices-used-in-precision-agriculture/" target="_blank" rel="noopener">Alabama Cooperative Extension, 2025</a></li>
+        <li><a href="https://pdfs.semanticscholar.org/86c0/9e2336e5002259dd44b476705a54d3ac2d2c.pdf" target="_blank" rel="noopener">Wójcik-Gront 2022 — Agriculture MDPI</a></li>
+      </ul>
+    </div>
+    <div class="footer-col footer-credit">
+      <a href="https://www.perplexity.ai/computer" target="_blank" rel="noopener noreferrer" class="pplx-link">
+        Created with Perplexity Computer
+      </a>
+      <p class="footer-version">v1.0 · Marzec 2026 · Prototyp</p>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
